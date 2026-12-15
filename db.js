@@ -104,12 +104,12 @@ async function demarrer(meta){
 }
 
 const identifiants=()=>({email:gv('re').toLowerCase(),password:($('rp')||{}).value||''});
-const traduire=m=>/rate limit/i.test(m)?'Trop d’e-mails envoyés en peu de temps. Réessayez plus tard, ou désactivez « Confirm email » dans Supabase (Authentication).':/password/i.test(m)?'mot de passe refusé ('+m+')':/invalid/i.test(m)?'adresse e-mail non valide.':m;
+const traduire=m=>/rate limit/i.test(m)?'trop d’e-mails envoyés en peu de temps ; réessayez plus tard ou désactivez « Confirm email » dans Supabase.':/email/i.test(m)&&/invalid|valid/i.test(m)?'cette adresse e-mail est refusée (utilisez une vraie adresse, par exemple Gmail, pas une adresse fictive).':/password/i.test(m)?'mot de passe refusé.':/api key/i.test(m)?'clé du projet Supabase refusée.':'erreur du service.';
 async function inscrire(meta){
   const c=identifiants();if(!c.email||c.password.length<6)return err('Renseignez un e-mail et un mot de passe de 6 caractères minimum.');
   let r=await sb.auth.signUp({...c,options:meta?{data:meta}:{}});if(r.error)console.error(r.error);
   const deja=r.error?/already|registered/i.test(r.error.message):!!(r.data.user&&!(r.data.user.identities||[]).length);
-  if(r.error&&!deja)return err('Inscription impossible : '+traduire(r.error.message));
+  if(r.error&&!deja)return err('Inscription impossible : '+traduire(r.error.message)+' ['+r.error.message+']');
   if(deja){r=await sb.auth.signInWithPassword(c);if(r.error)return err('Cette adresse e-mail est déjà utilisée avec un autre mot de passe, ou n’est pas encore confirmée.')}
   if(!r.data.session)return err('Compte créé : ouvrez l’e-mail de confirmation, puis connectez-vous.');
   await demarrer(meta);
